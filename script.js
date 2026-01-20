@@ -255,7 +255,9 @@ class ArticleViewComponent extends Component {
         super(elementId);
     }
 
-    render(article) {
+    render(article, onEdit, onDelete) {
+        this.clear();
+        
         this.element.innerHTML = `
             <div class="article-header">
                 <h2 class="article-view-title">${Utils.escapeHTML(article.title)}</h2>
@@ -284,7 +286,26 @@ class ArticleViewComponent extends Component {
                     ${Utils.markdownToHTML(article.content)}
                 </div>
             </div>
+            <div class="article-actions">
+                <button class="btn btn-secondary" id="backToHomeBtn">
+                    <i class="fas fa-arrow-left"></i> Назад к списку
+                </button>
+                <button class="btn btn-primary" id="editArticleBtn">
+                    <i class="fas fa-edit"></i> Редактировать
+                </button>
+                <button class="btn btn-danger" id="deleteArticleBtn">
+                    <i class="fas fa-trash"></i> Удалить
+                </button>
+            </div>
         `;
+        
+        // Назначаем обработчики
+        this.element.querySelector('#backToHomeBtn').addEventListener('click', () => {
+            // Обработчик будет назначен в контроллере
+        });
+        
+        this.element.querySelector('#editArticleBtn').addEventListener('click', onEdit);
+        this.element.querySelector('#deleteArticleBtn').addEventListener('click', onDelete);
     }
 }
 
@@ -529,22 +550,6 @@ class BlogController {
             this.themeService.toggle();
         });
         
-        document.getElementById('backToHomeBtn').addEventListener('click', () => {
-            this.router.goBack();
-        });
-        
-        document.getElementById('editArticleBtn').addEventListener('click', () => {
-            if (this.router.currentArticleId) {
-                this.router.navigateTo(Constants.VIEW_MODE.EDITOR, this.router.currentArticleId);
-            }
-        });
-        
-        document.getElementById('deleteArticleBtn').addEventListener('click', () => {
-            if (this.router.currentArticleId) {
-                this.confirmDelete(this.router.currentArticleId);
-            }
-        });
-        
         // Поиск
         const searchInput = document.getElementById('searchInput');
         const debouncedSearch = Utils.debounce((e) => {
@@ -663,7 +668,18 @@ class BlogController {
         }
         
         this.model.incrementViews(articleId);
-        this.articleView.render(article);
+        
+        // Рендерим статью с передачей функций для кнопок
+        this.articleView.render(
+            article,
+            () => this.router.navigateTo(Constants.VIEW_MODE.EDITOR, articleId),
+            () => this.confirmDelete(articleId)
+        );
+        
+        // Назначаем обработчик для кнопки "Назад"
+        this.articleView.element.querySelector('#backToHomeBtn').addEventListener('click', () => {
+            this.router.goBack();
+        });
     }
 
     renderEditorView(articleId = null) {
